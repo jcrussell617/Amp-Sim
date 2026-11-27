@@ -1,6 +1,7 @@
 #pragma once
 
 #include <juce_dsp/juce_dsp.h>
+#include "Oversampling4x.h"
 #include <array>
 #include <atomic>
 
@@ -19,6 +20,7 @@ public:
 
     void prepare(double newSampleRate, int maximumBlockSize, int numberOfChannels);
     void reset();
+    static constexpr int getLatencySamples() noexcept { return Oversampling4x::latencySamples; }
     void process(juce::AudioBuffer<float>& buffer) noexcept;
 
     Parameters& parameters() noexcept { return values; }
@@ -30,6 +32,7 @@ private:
         void setPeak(double sampleRate, double frequency, double q, float gainDb) noexcept;
         void setLowShelf(double sampleRate, double frequency, double q, float gainDb) noexcept;
         void setHighShelf(double sampleRate, double frequency, double q, float gainDb) noexcept;
+        void setHighPass(double sampleRate, double frequency, double q) noexcept;
         void setLowPass(double sampleRate, double frequency, double q) noexcept;
         float process(float input) noexcept;
         void reset() noexcept { z1 = z2 = 0.0f; }
@@ -43,6 +46,7 @@ private:
     };
 
     void updateFilters();
+    void updateDriveTargets(bool initialise);
 
     static constexpr int maxChannels = 2;
     Parameters values;
@@ -51,9 +55,17 @@ private:
     juce::SmoothedValue<float, juce::ValueSmoothingTypes::Multiplicative> inputGain;
     juce::SmoothedValue<float, juce::ValueSmoothingTypes::Multiplicative> outputGain;
     // Fixed first-pass voicing. Tune these with recorded guitar comparisons.
-    static constexpr double preBassFrequencyHz = 180.0;
-    static constexpr float preBassCutDb = -6.0f;
-    static constexpr double outputLowPassHz = 6000.0;
+    static constexpr double preBassFrequencyHz = 250.0;
+    static constexpr float preBassCutDb = -8.0f;
+    static constexpr double outputLowPassHz = 5200.0;
+    juce::SmoothedValue<float, juce::ValueSmoothingTypes::Multiplicative> secondStageGain;
+    juce::SmoothedValue<float, juce::ValueSmoothingTypes::Multiplicative> thirdStageGain;
+    std::array<Oversampling4x, maxChannels> oversampling;
+    std::array<Biquad, maxChannels> inputHighPass;
+    std::array<Biquad, maxChannels> betweenStageHighPass;
+    std::array<Biquad, maxChannels> betweenStageLowPass;
+    std::array<Biquad, maxChannels> finalStageLowPass;
+    std::array<Biquad, maxChannels> outputLowPassSecond;
     std::array<Biquad, maxChannels> preBass;
     std::array<Biquad, maxChannels> outputLowPass;
     std::array<Biquad, maxChannels> bass;

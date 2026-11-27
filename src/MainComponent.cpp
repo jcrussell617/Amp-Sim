@@ -48,7 +48,7 @@ MainComponent::MainComponent()
 
     latencyLogFile = juce::File::getSpecialLocation(
         juce::File::userApplicationDataDirectory)
-        .getChildFile("AmpSimCapstone").getChildFile("latency.csv");
+        .getChildFile("AmpSimCapstone").getChildFile("latency-high-gain.csv");
     latencyLabel.setFont(juce::FontOptions(13.0f));
     latencyLabel.setColour(juce::Label::textColourId, juce::Colours::whitesmoke);
     latencyLabel.setJustificationType(juce::Justification::centredLeft);
@@ -467,10 +467,13 @@ void MainComponent::updateLatencyInfo(bool forceLog)
         if (!latencyLogFile.existsAsFile() || latencyLogFile.getSize() == 0)
             row = "timestamp_local,device,driver,sample_rate_hz,buffer_samples,"
                   "input_latency_samples,output_latency_samples,input_latency_ms,"
-                  "output_latency_ms,combined_reported_latency_ms,reason,measurement_type\n";
+                  "output_latency_ms,combined_reported_latency_ms,reason,measurement_type,"
+                  "dsp_fir_latency_samples,dsp_fir_latency_ms\n";
         row += csvText(juce::Time::getCurrentTime().toISO8601(true)) + ","
             + configuration + "," + inputMs + "," + outputMs + "," + totalMs
-            + "," + reason + ",driver_reported\n";
+            + "," + reason + ",driver_reported,"
+            + juce::String(AmpProcessor::getLatencySamples()) + ","
+            + juce::String(1000.0 * AmpProcessor::getLatencySamples() / rate, 4) + "\n";
         const bool saved = latencyLogFile.getParentDirectory().createDirectory().wasOk()
                         && latencyLogFile.appendText(row);
         latencyLogStatus = saved ? "CSV saved " + juce::Time::getCurrentTime().formatted("%H:%M:%S")
@@ -483,6 +486,7 @@ void MainComponent::updateLatencyInfo(bool forceLog)
         + juce::String(rate, 0) + " Hz | " + juce::String(bufferSize) + " samples\n"
         + "Reported input: " + displayMs(inputMs) + " | output: " + displayMs(outputMs)
         + " | combined: " + displayMs(totalMs) + "\n"
-        + "Driver-reported; not measured round trip. " + latencyLogStatus,
+        + "DSP FIR: " + juce::String(1000.0 * AmpProcessor::getLatencySamples() / rate, 2)
+        + " ms extra; round trip unmeasured. " + latencyLogStatus,
         juce::dontSendNotification);
 }

@@ -52,6 +52,15 @@ void AmpProcessor::Biquad::setHighShelf(double sr, double frequency, double q, f
                   (a + 1.0) - (a - 1.0) * cosine - rootAAlpha2);
 }
 
+void AmpProcessor::Biquad::setHighPass(double sr, double frequency, double q) noexcept
+{
+    const auto omega = juce::MathConstants<double>::twoPi * frequency / sr;
+    const auto cosine = std::cos(omega);
+    const auto alpha = std::sin(omega) / (2.0 * q);
+    setNormalized((1.0 + cosine) / 2.0, -(1.0 + cosine), (1.0 + cosine) / 2.0,
+                  1.0 + alpha, -2.0 * cosine, 1.0 - alpha);
+}
+
 void AmpProcessor::Biquad::setLowPass(double sr, double frequency, double q) noexcept
 {
     const auto omega = juce::MathConstants<double>::twoPi * frequency / sr;
@@ -76,12 +85,23 @@ void AmpProcessor::prepare(double newSampleRate, int, int numberOfChannels)
 
     inputGain.reset(sampleRate, 0.02);
     outputGain.reset(sampleRate, 0.02);
+    secondStageGain.reset(sampleRate, 0.02);
+    thirdStageGain.reset(sampleRate, 0.02);
     inputGain.setCurrentAndTargetValue(juce::Decibels::decibelsToGain(values.gainDb.load()));
     outputGain.setCurrentAndTargetValue(juce::Decibels::decibelsToGain(values.outputDb.load()));
-    // Set fixed voicing coefficients once per device preparation.
+    updateDriveTargets(true);
+    // Fixed voicing coefficients; interstage filters run at four times the sample rate.
     for (int channel = 0; channel < activeChannels; ++channel)
     {
         const auto index = static_cast<size_t>(channel);
+        oversampling[index].prepare();
+        inputHighPass[index].setHighPass(sampleRate, 70.0, 0.707);
+        const auto highRate = sampleRate * Oversampling4x::factor;
+        betweenStageHighPass[index].setHighPass(highRate, 150.0, 0.707);
+        betweenStageLowPass[index].setLowPass(highRate, 8000.0, 0.707);
+        finalStageLowPass[index].setLowPass(highRate, 7000.0, 0.707);
+        outputLowPassSecond[index].setLowPass(sampleRate,
+            std::min(outputLowPassHz, sampleRate * 0.45), 0.707);
         preBass[index].setLowShelf(sampleRate, preBassFrequencyHz, 0.707, preBassCutDb);
         outputLowPass[index].setLowPass(sampleRate,
                                        std::min(outputLowPassHz, sampleRate * 0.45),
@@ -95,6 +115,13 @@ void AmpProcessor::reset()
 {
     for (int channel = 0; channel < maxChannels; ++channel)
     {
+        const auto index = static_cast<size_t>(channel);
+        oversampling[index].reset();
+        inputHighPass[index].reset();
+        betweenStageHighPass[index].reset();
+        betweenStageLowPass[index].reset();
+        finalStageLowPass[index].reset();
+        outputLowPassSecond[index].reset();
         preBass[static_cast<size_t>(channel)].reset();
         outputLowPass[static_cast<size_t>(channel)].reset();
         bass[static_cast<size_t>(channel)].reset();
@@ -120,30 +147,63 @@ void AmpProcessor::updateFilters()
     }
 }
 
+void AmpProcessor::updateDriveTargets(bool initialise)
+{
+    const auto gainDb = std::clamp(values.gainDb.load(), 0.0f, 36.0f);
+    const auto position = gainDb / 36.0f;
+    const auto stageTwo = 1.0f + 5.0f * position;
+    const auto stageThree = 1.0f + 1.5f * position;
+    if (initialise)
+    {
+        secondStageGain.setCurrentAndTargetValue(stageTwo);
+        thirdStageGain.setCurrentAndTargetValue(stageThree);
+    }
+    else
+    {
+        secondStageGain.setTargetValue(stageTwo);
+        thirdStageGain.setTargetValue(stageThree);
+    }
+}
+
 void AmpProcessor::process(juce::AudioBuffer<float>& buffer) noexcept
 {
+    juce::ScopedNoDenormals noDenormals;
     inputGain.setTargetValue(juce::Decibels::decibelsToGain(values.gainDb.load()));
     outputGain.setTargetValue(juce::Decibels::decibelsToGain(values.outputDb.load()));
     updateFilters();
+    updateDriveTargets(false);
 
     const auto channels = std::min(buffer.getNumChannels(), activeChannels);
     for (int sample = 0; sample < buffer.getNumSamples(); ++sample)
     {
         const auto in = inputGain.getNextValue();
         const auto out = outputGain.getNextValue();
+        const auto driveTwo = secondStageGain.getNextValue();
+        const auto driveThree = thirdStageGain.getNextValue();
 
         for (int channel = 0; channel < channels; ++channel)
         {
-            // Reduce low-frequency drive before the nonlinear stage.
-            auto value = preBass[static_cast<size_t>(channel)].process(
-                buffer.getSample(channel, sample));
-            value = softClip(value * in);
+            const auto index = static_cast<size_t>(channel);
+            // Tighten the input before any nonlinear processing.
+            auto value = inputHighPass[index].process(buffer.getSample(channel, sample));
+            value = preBass[index].process(value);
+            value = oversampling[index].process(value,
+                [this, index, in, driveTwo, driveThree](float highRateSample) noexcept
+                {
+                    auto stage = softClip(highRateSample * in);
+                    stage = betweenStageHighPass[index].process(stage);
+                    stage = betweenStageLowPass[index].process(stage);
+                    stage = softClip(stage * driveTwo);
+                    stage = finalStageLowPass[index].process(stage);
+                    return softClip(stage * driveThree);
+                });
             value = bass[static_cast<size_t>(channel)].process(value);
             value = mid[static_cast<size_t>(channel)].process(value);
             value = treble[static_cast<size_t>(channel)].process(value);
             value = presence[static_cast<size_t>(channel)].process(value);
-            // Gentle speaker-like roll-off; not a full cabinet simulation.
+            // Steeper speaker-like roll-off; not a full cabinet simulation.
             value = outputLowPass[static_cast<size_t>(channel)].process(value);
+            value = outputLowPassSecond[index].process(value);
             buffer.setSample(channel, sample, value * out);
         }
     }

@@ -1,0 +1,20 @@
+Oversampled/raw 13 kHz alias ratio: 4.4768e-06
+
+Distortion measurements at 44100 Hz
+Input -60 dBFS peak, gain 36 dB: 1.67921% THD (harmonics 2-9)
+Input -40 dBFS peak, gain 36 dB: 29.7706% THD (harmonics 2-9)
+Input -20 dBFS peak, gain 36 dB: 37.7871% THD (harmonics 2-9)
+Gain 0 dB, input -20 dBFS peak: 0.00845383% THD
+Gain 12 dB, input -20 dBFS peak: 4.72228% THD
+Gain 24 dB, input -20 dBFS peak: 31.5929% THD
+Gain 36 dB, input -20 dBFS peak: 37.7871% THD
+
+Distortion measurements at 48000 Hz
+Input -60 dBFS peak, gain 36 dB: 1.67817% THD (harmonics 2-9)
+Input -40 dBFS peak, gain 36 dB: 29.7648% THD (harmonics 2-9)
+Input -20 dBFS peak, gain 36 dB: 37.7696% THD (harmonics 2-9)
+Gain 0 dB, input -20 dBFS peak: 0.00862871% THD
+Gain 12 dB, input -20 dBFS peak: 4.71945% THD
+Gain 24 dB, input -20 dBFS peak: 31.5864% THD
+Gain 36 dB, input -20 dBFS peak: 37.7696% THD
+All AmpProcessor tests passed

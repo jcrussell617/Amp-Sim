@@ -230,10 +230,10 @@ bool runDistortionTests()
             if (inputCase == 2) strongThd = thd;
             ++inputCase;
         }
-        // Broad expectations for the voiced single tanh stage.
-        // Deliberate changes to drive architecture may require updating these.
-        check(weakThd >= 0.0 && weakThd < 0.01,
-              "Very weak input should remain nearly clean at current max gain");
+        // High-gain stages intentionally saturate weaker input more readily.
+        // Still require materially less distortion for very weak input.
+        check(weakThd >= 0.0 && weakThd < strongThd * 0.10,
+              "Weak and strong input no longer have useful dynamic separation");
         check(strongThd > 0.20,
               "Max gain did not produce substantial distortion on -20 dBFS input");
 
@@ -249,6 +249,10 @@ bool runDistortionTests()
                   "Gain sweep produced invalid or silent output");
             check(thd > previousThd + 0.0001,
                   "Increasing gain did not increase harmonic distortion");
+            if (gainDb > 11.0f && gainDb < 13.0f)
+                check(thd > 0.03, "Mid gain did not reach the high-gain target");
+            if (gainDb > 23.0f && gainDb < 25.0f)
+                check(thd > 0.20, "24 dB did not provide substantial saturation");
             previousThd = thd;
         }
 
@@ -326,6 +330,97 @@ bool runVoicingTests()
             std::cerr << "FAILED: Reset left stale filter state\n";
             return false;
         }
+    }
+    return true;
+}
+
+// Test the real resampling implementation independently of JUCE.
+bool runOversamplingTests()
+{
+    Oversampling4x oversampler;
+    oversampler.prepare();
+    double sum = 0.0;
+    float maximum = 0.0f;
+    int peakIndex = -1;
+    for (int i = 0; i < 128; ++i)
+    {
+        const float value = oversampler.process(i == 0 ? 1.0f : 0.0f,
+                                               [](float x) noexcept { return x; });
+        sum += value;
+        if (std::abs(value) > maximum)
+        {
+            maximum = std::abs(value);
+            peakIndex = i;
+        }
+    }
+    if (peakIndex != AmpProcessor::getLatencySamples() || std::abs(sum - 1.0) > 0.001)
+    {
+        std::cerr << "FAILED: Resampling delay or unity gain is incorrect\n";
+        return false;
+    }
+    oversampler.reset();
+    for (int i = 0; i < 128; ++i)
+        if (std::abs(oversampler.process(0.0f, [](float x) noexcept { return x; })) > 0.000001f)
+            return false;
+
+    // A 7 kHz clipped sine has a fifth harmonic at 35 kHz, which folds to
+    // 13 kHz at 48 kHz without oversampling. Measure that alias directly.
+    oversampler.reset();
+    constexpr int rate = 48000;
+    double rawSine = 0.0, rawCosine = 0.0, osSine = 0.0, osCosine = 0.0;
+    for (int i = 0; i < rate * 2; ++i)
+    {
+        const float input = 4.0f * static_cast<float>(std::sin(2.0 * pi * 7000.0 * i / rate));
+        const float raw = std::tanh(input);
+        const float filtered = oversampler.process(input, [](float x) noexcept { return std::tanh(x); });
+        if (i >= rate)
+        {
+            const double phase = 2.0 * pi * 13000.0 * i / rate;
+            rawSine += raw * std::sin(phase);
+            rawCosine += raw * std::cos(phase);
+            osSine += filtered * std::sin(phase);
+            osCosine += filtered * std::cos(phase);
+        }
+    }
+    const double rawAlias = std::hypot(rawSine, rawCosine);
+    const double osAlias = std::hypot(osSine, osCosine);
+    std::cout << "Oversampled/raw 13 kHz alias ratio: " << osAlias / rawAlias << '\n';
+    if (!(rawAlias > 1.0 && osAlias < rawAlias * 0.10))
+    {
+        std::cerr << "FAILED: Oversampling did not suppress the selected alias\n";
+        return false;
+    }
+    return true;
+}
+
+bool runBlockBoundaryTest()
+{
+    constexpr int length = 4097;
+    juce::AudioBuffer<float> full(2, length);
+    fillSineWave(full, 48000.0, 330.0, 0.25f);
+    AmpProcessor whole, chunked;
+    whole.parameters().gainDb.store(24.0f);
+    chunked.parameters().gainDb.store(24.0f);
+    whole.prepare(48000.0, blockSize, 2);
+    chunked.prepare(48000.0, blockSize, 2);
+    whole.process(full);
+    for (int offset = 0; offset < length;)
+    {
+        const int count = std::min(137, length - offset);
+        juce::AudioBuffer<float> block(2, count);
+        for (int i = 0; i < count; ++i)
+            for (int c = 0; c < 2; ++c)
+                block.setSample(c, i, 0.25f * static_cast<float>(
+                    std::sin(2.0 * pi * 330.0 * (offset + i) / 48000.0)));
+        chunked.process(block);
+        for (int i = 0; i < count; ++i)
+            for (int c = 0; c < 2; ++c)
+                if (std::abs(block.getSample(c, i) - full.getSample(c, offset + i)) > 0.000001f)
+                {
+                    std::cerr << "FAILED: Output depends on callback block boundaries\n";
+                    return false;
+                }
+        offset += count;
     }
     return true;
 }
@@ -495,6 +590,9 @@ int main()
                     "A sample rate produced invalid output");
         }
     }
+
+    if (!runOversamplingTests() || !runBlockBoundaryTest())
+        return 12;
 
     if (!runVoicingTests())
         return 11;
