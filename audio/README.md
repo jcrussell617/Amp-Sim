@@ -11,14 +11,14 @@ These recordings demonstrate the Amp Sim Capstone processor on one real guitar p
 | Recording software | Studio One 6 |
 | Source | Dry guitar recording supplied by Jacob Russell |
 | WAV sample rate | 44,100 Hz |
-| WAV bit depth | 24-bit integer PCM |
+| Rendered WAV bit depth | 24-bit integer PCM |
 | WAV channel count | 2 (stereo export) |
 | Duration | 48.000 seconds |
 | Frames per channel | 2,116,800 |
 | Dry peak | -12.887 dBFS |
 | Dry RMS | -36.014 dBFS |
 
-The uploaded dry reference and all four processed WAVs have the format and duration above. The two-channel export does not imply two separate guitar performances or stereo effects.
+The exported dry reference in `offline-results/` and all four processed WAVs have the format and duration above. The original `audio/dry.wav` may use a different PCM encoding; its bit depth has not been separately established in this evidence review. The two-channel export does not imply two separate guitar performances or stereo effects.
 
 Pickup selection, tuning, guitar volume/tone positions, interface input gain, instrument-mode setting, Volt Vintage/76 compressor states, Studio One recording buffer, and track/master processing settings were not documented. No particular values are claimed for those settings. These details would be needed to reproduce the original capture exactly. The supplied WAV is sufficient to repeat the software processing.
 
