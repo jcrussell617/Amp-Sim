@@ -1,0 +1,6 @@
+timestamp_local,device,driver,sample_rate_hz,buffer_samples,input_latency_samples,output_latency_samples,input_latency_ms,output_latency_ms,combined_reported_latency_ms,reason,measurement_type
+"2026-11-01T09:05:51.535-08:00","MONITOR L/R (Volt 276)","Windows Audio",44100.000,441,441,441,10.00,10.00,20.00,device_configuration,driver_reported
+"2026-11-01T09:06:11.999-08:00","Realtek ASIO","ASIO",44100.000,496,496,496,11.25,11.25,22.49,device_configuration,driver_reported
+"2026-11-01T09:06:22.525-08:00","Universal Audio Volt","ASIO",44100.000,512,578,639,13.11,14.49,27.60,device_configuration,driver_reported
+"2026-11-01T09:06:37.469-08:00","Universal Audio Volt","ASIO",44100.000,128,194,243,4.40,5.51,9.91,device_configuration,driver_reported
+"2026-11-01T09:08:42.209-08:00","Universal Audio Volt","ASIO",44100.000,128,194,243,4.40,5.51,9.91,manual,driver_reported
