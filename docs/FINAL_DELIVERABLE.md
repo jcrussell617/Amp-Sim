@@ -1,5 +1,31 @@
 # Final deliverable and submission checklist
 
+## MVP Completion
+
+| MVP requirement | Final outcome | Evidence and limitations |
+|---|---|---|
+| Standalone guitar amplifier simulator | Implemented in C++ using JUCE. Processes live guitar input from an audio interface. | Application screenshots, recorded demonstration, and live guitar testing. |
+| Adjustable gain and distortion | Implemented with three soft-clipping stages, interstage filtering, and 4× oversampling. | Passing DSP tests and recorded comparisons at 0, 12, 24, and 36 dB gain. |
+| Bass, mid, treble, presence, and output controls | Implemented in the graphical interface. | Application demonstration and documented processing architecture. |
+| Audio-device configuration | Implemented device, sample-rate, buffer-size, and input-channel selection. | Application audio-settings interface and recorded device configurations. |
+| Usable low-latency operation | Live guitar use demonstrated. Driver-reported latency was logged at different buffer sizes. | Earlier Volt ASIO results were 9.91 ms at 128 samples and 27.60 ms at 512 samples, both at 44.1 kHz. These predate the oversampling update, which adds 32 samples of FIR delay. Physical round-trip latency remains unmeasured. |
+| Stable processing | Automated checks passed for the tested signals and settings. | `evidence/windows-dsp-tests.txt`. A sustained CPU/dropout test matrix remains incomplete. |
+| Windows and macOS support | Application builds and runs were achieved during development on both platforms. | Final Release-package verification must be identified separately for each platform; development builds do not establish final distribution readiness. |
+| User and developer documentation | Completed documentation covering setup, controls, builds, architecture, testing, and evidence. | Root README and guides in `docs/`, plus `audio/README.md` and `evidence/README.md`. |
+| Project demonstration | Recorded demonstration and presentation materials prepared. | Final video, slides, and poster accompany the submission. |
+
+### Scope changes and remaining limitations
+
+The initial single-stage distortion sounded muddy and harsh during guitar
+testing. Development expanded the DSP to three clipping stages with filtering
+and oversampling to improve high-gain clarity. Automated tests and offline WAV
+rendering were added to support repeatable validation.
+
+Physical round-trip latency, a sustained CPU/dropout matrix, and final
+Release-package verification on both platforms remain incomplete or
+undocumented. Cabinet impulse responses, a noise gate, presets, and additional
+effects remain future work.
+
 ## Scope
 
 The final software deliverable is the standalone Amp Sim application, its source, instructions for users/developers, and evidence of operation. This checklist reflects the supplied COMP/IT 491/499 guideline, which also calls for a printed showcase poster, booth presentation, and webpage. Exact Canvas uploads, deadlines, and department branding requirements come from the current course assignment/showcase email.
