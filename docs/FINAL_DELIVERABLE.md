@@ -36,35 +36,21 @@ The working feature set includes three-stage distortion, 4x oversampling, fixed 
 
 | Item | Current status |
 |---|---|
-| Source and audio evidence on GitHub | Verified at `cc7c29da55db442cc65f943542a23da670c82814` |
-| Root README and current documentation | Supplied in this documentation update; copy and commit |
-| Automated DSP tests | Earlier Windows run passed; capture a new final candidate run |
+| Source and audio evidence on GitHub | Committed; see the [evidence index](../evidence/README.md) and [recorded audio](../audio/README.md) |
+| Root README and current documentation | Committed, including user, build, architecture, testing, and submission guides |
+| Automated DSP tests | [Windows test transcript](../evidence/windows-dsp-tests.txt) committed and ends with `All AmpProcessor tests passed`. Debug/Release build type is not identified in the transcript |
 | Live guitar tone | Developer reported improved clarity at high gain |
+| Latency evidence | [latency.csv](../evidence/latency.csv) committed. These November 1 driver-reported measurements predate the oversampling update and exclude its additional FIR delay |
 | Poster | Draft available, 48 inches wide by 36 inches tall; review and print |
 | Slides and recorded demo | Developer prepared them; verify final playback and submit/link copies |
-| Showcase webpage | Draft at `docs/index.html`; publication remains a separate step |
+| Showcase webpage | Source committed at `docs/index.html`; publication and playback verification remain separate checks |
 | Release executable / app bundle | Build, package, and launch verification remain to do |
 | Long-duration CPU/dropout check | No completed final matrix documented |
 | Physical round-trip measurement | Not measured; explicitly disclose |
 
 The existing `MILESTONES.md` is an early week-based scaffold, not the original dated milestone submission. Preserve it as history. In a final report, compare against the actual submitted dated plan and explain missed dates rather than treating this checklist as that plan.
 
-## 1. Commit the reviewed documentation
-
-Extract the update outside the repo and copy the contents of `repo-files/` into the project root. Three existing files are replaced: `docs/ARCHITECTURE.md`, `docs/TEST_PLAN.md`, and `audio/README.md`. The source, CMake configuration, WAVs, and original milestone/source notes are not replaced.
-
-```powershell
-git diff --stat
-git diff -- docs/ARCHITECTURE.md docs/TEST_PLAN.md audio/README.md
-git status --short
-git add README.md docs/BUILD.md docs/USER_GUIDE.md docs/ARCHITECTURE.md docs/TEST_PLAN.md docs/FINAL_DELIVERABLE.md docs/index.html docs/assets/application.png evidence/README.md audio/README.md
-git commit -m "Add final user and developer documentation"
-git push
-```
-
-The update is based on the reviewed revision above. Merge with any later local edits rather than overwriting them blindly. The package does not commit or publish anything by itself.
-
-## 2. Build and test the final candidate
+## 1. Build and test the final candidate
 
 Use [BUILD.md](BUILD.md) for prerequisites and the correct developer shell. Run:
 
@@ -78,7 +64,7 @@ Capture the actual test output, source revision, and working-tree state as descr
 
 Do not rerun unrelated experiments or add optional DSP features immediately before submission. Record known limitations honestly if a performance matrix or loopback measurement is incomplete.
 
-## 3. Assemble the package
+## 2. Assemble the package
 
 A practical submission folder is:
 
@@ -107,7 +93,7 @@ For macOS, package the complete `Amp Sim Capstone.app` from the Release artefact
 
 In `BUILD-INFO.txt`, record source commit, uncommitted changes if any, date, OS/architecture, compiler, CMake, JUCE version, build type, tests, interface/driver, and package-launch result. Include third-party dependency/license notices available from the build. No new project license is selected by this documentation update.
 
-## 4. Publish the showcase webpage
+## 3. Publish the showcase webpage
 
 Preview `docs/index.html` locally in a browser. It links to repository documentation and the real-guitar files. It does not embed an unprovided video or claim a download exists.
 
@@ -115,7 +101,7 @@ To publish on GitHub Pages, after committing the files, select the repository's 
 
 Add stable links to the final slides, poster, and demo once uploaded. Keep the GitHub repository URL as a fallback. Use the department-provided instructions for title, affiliation, advisor credit, and any logo.
 
-## 5. Final submission check
+## 4. Final submission check
 
 - [ ] Final code/docs pushed; `git fetch origin` and `git status` show the expected branch state.
 - [ ] Final source commit URL copied to the submission.
@@ -128,3 +114,4 @@ Add stable links to the final slides, poster, and demo once uploaded. Keep the G
 - [ ] Showcase webpage published and opened from another device.
 - [ ] Final report, if separately required, matches the instructor's format and original dated milestones.
 - [ ] Files uploaded to the assignment and submission confirmation checked.
+
